@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/harness/">
+    <Project Path="harness/BlackMagic.Sim.Harness/BlackMagic.Sim.Harness.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/BlackMagic.Sim/BlackMagic.Sim.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BlackMagic.Sim.Tests/BlackMagic.Sim.Tests.csproj" />
+  </Folder>
+</Solution>

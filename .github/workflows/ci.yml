@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: dotnet test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # SDK 10 (the .slnx format needs it) plus the .NET 8 runtime the
+      # projects target. Tests execute on the net8 runtime here and on the
+      # net10 runtime locally: cross-runtime coverage for free.
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      # Includes the golden-hash test: these hashes were generated on the PO's
+      # Windows machine (.NET 10 runtime). Matching them here, on a different
+      # machine, OS, and runtime, is the cross-machine determinism proof.
+      - name: Test
+        run: dotnet test sim/BlackMagic.Sim.slnx --nologo
+
+      - name: Determinism harness, two separate processes
+        shell: bash
+        run: |
+          dotnet run --project sim/harness/BlackMagic.Sim.Harness -- run --seed 42 --ticks 600 --out run1.txt
+          dotnet run --project sim/harness/BlackMagic.Sim.Harness -- run --seed 42 --ticks 600 --out run2.txt
+          dotnet run --project sim/harness/BlackMagic.Sim.Harness -- compare run1.txt run2.txt
+          dotnet run --project sim/harness/BlackMagic.Sim.Harness -- compare run1.txt sim/tests/BlackMagic.Sim.Tests/golden/m0-canonical.hashes.txt
