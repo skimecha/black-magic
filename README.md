@@ -19,4 +19,4 @@ Multiplayer model: only player commands are transmitted. Every client computes a
 
 ## Status
 
-Pre-M0. The plan exists, the code does not yet. That is the point: watch it happen.
+M0 (Foundations) in flight: the deterministic sim core exists — fixed-point math, tick loop, command queue — and the determinism harness hashes the full sim state every tick. Cross-machine proof runs in CI on every push.
