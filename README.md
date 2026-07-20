@@ -19,4 +19,6 @@ Multiplayer model: only player commands are transmitted. Every client computes a
 
 ## Status
 
-M0 (Foundations) in flight: the deterministic sim core exists — fixed-point math, tick loop, command queue — and the determinism harness hashes the full sim state every tick. Cross-machine proof runs in CI on every push.
+M0 (Foundations) complete: determinism proven. The same command script produces 601/601 identical per-tick state hashes across machines, OSes, and .NET runtimes, verified in CI on every push. Proof: [artifacts/m0/](artifacts/m0/).
+
+M1 (First Marine) in flight: one unit, moving where the mouse clicks — sim state driving Unity rendering across a one-way boundary.
