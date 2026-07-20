@@ -9,8 +9,9 @@ namespace BlackMagic.Sim;
 public static class DeterminismHarness
 {
     /// <summary>
-    /// Generate the canonical command script for a seed: a burst of spawns,
-    /// periodic velocity changes, occasional despawns. All values flow from
+    /// Generate the canonical command script for a seed: a burst of spawns
+    /// (units with move speeds since M1), periodic velocity changes and move
+    /// orders, occasional despawns. All values flow from
     /// <see cref="DeterministicRandom"/>, so the script itself is
     /// reproducible from the seed alone.
     /// </summary>
@@ -21,11 +22,13 @@ public static class DeterminismHarness
         var alive = new List<int>();
         var nextId = 0;
 
-        // Initial population
+        // Initial population: units with fractional move speeds in [1, 5)
         var initial = 16 + rng.NextInt(0, 8);
         for (var i = 0; i < initial; i++)
         {
-            script.Add((0, Command.Spawn(new FixVec2(rng.NextFix64(-100, 100), rng.NextFix64(-100, 100)))));
+            script.Add((0, Command.Spawn(
+                new FixVec2(rng.NextFix64(-100, 100), rng.NextFix64(-100, 100)),
+                rng.NextFix64(1, 5))));
             alive.Add(nextId++);
         }
 
@@ -42,10 +45,25 @@ public static class DeterminismHarness
                 }
             }
 
+            // Every 20 ticks, some entities get move orders (M1): exercises
+            // the MoveTo path — normalization, arrival snap, order overrides —
+            // in the cross-machine proof.
+            if (tick % 20 == 0 && alive.Count > 0)
+            {
+                var orders = 1 + rng.NextInt(0, 4);
+                for (var o = 0; o < orders; o++)
+                {
+                    var id = alive[rng.NextInt(0, alive.Count)];
+                    script.Add((tick, Command.MoveTo(id, new FixVec2(rng.NextFix64(-100, 100), rng.NextFix64(-100, 100)))));
+                }
+            }
+
             // Every 50 ticks, one spawn and (usually) one despawn
             if (tick % 50 == 0)
             {
-                script.Add((tick, Command.Spawn(new FixVec2(rng.NextFix64(-100, 100), rng.NextFix64(-100, 100)))));
+                script.Add((tick, Command.Spawn(
+                    new FixVec2(rng.NextFix64(-100, 100), rng.NextFix64(-100, 100)),
+                    rng.NextFix64(1, 5))));
                 alive.Add(nextId++);
                 if (alive.Count > 4)
                 {

@@ -59,11 +59,42 @@ public sealed class Simulation
         for (var i = 0; i < _entities.Count; i++)
         {
             var e = _entities[i];
-            e.Position += e.Velocity;
+            if (e.HasMoveTarget)
+            {
+                var delta = e.MoveTarget - e.Position;
+                var dist = delta.Length();
+                if (dist <= e.MoveSpeed)
+                {
+                    // Arrival: land exactly on the target, order clears.
+                    e.Position = e.MoveTarget;
+                    e.MoveTarget = FixVec2.Zero;
+                    e.HasMoveTarget = false;
+                }
+                else
+                {
+                    // Multiply before dividing: one rounding per component,
+                    // so integer axis-aligned and Pythagorean setups stay
+                    // bit-exact (normalize-then-scale would drift).
+                    e.Position += new FixVec2(delta.X * e.MoveSpeed / dist, delta.Y * e.MoveSpeed / dist);
+                }
+            }
+            else
+            {
+                e.Position += e.Velocity;
+            }
             _entities[i] = e;
         }
 
         Tick++;
+    }
+
+    /// <summary>Deep-copy the render-relevant state. See <see cref="SimSnapshot"/>.</summary>
+    public SimSnapshot TakeSnapshot()
+    {
+        var entities = new EntitySnapshot[_entities.Count];
+        for (var i = 0; i < _entities.Count; i++)
+            entities[i] = new EntitySnapshot(_entities[i].Id, _entities[i].Position);
+        return new SimSnapshot(Tick, entities);
     }
 
     private void Apply(Command command)
@@ -76,9 +107,12 @@ public sealed class Simulation
                     Id = _nextEntityId++,
                     Position = command.Value,
                     Velocity = FixVec2.Zero,
+                    MoveSpeed = command.Scalar,
                 });
                 break;
 
+            // Last order wins: SetVelocity cancels a move order and MoveTo
+            // cancels velocity — an entity is ever driven by only one.
             case CommandType.SetVelocity:
                 for (var i = 0; i < _entities.Count; i++)
                 {
@@ -86,6 +120,23 @@ public sealed class Simulation
                     {
                         var e = _entities[i];
                         e.Velocity = command.Value;
+                        e.MoveTarget = FixVec2.Zero;
+                        e.HasMoveTarget = false;
+                        _entities[i] = e;
+                        break;
+                    }
+                }
+                break;
+
+            case CommandType.MoveTo:
+                for (var i = 0; i < _entities.Count; i++)
+                {
+                    if (_entities[i].Id == command.EntityId)
+                    {
+                        var e = _entities[i];
+                        e.MoveTarget = command.Value;
+                        e.HasMoveTarget = true;
+                        e.Velocity = FixVec2.Zero;
                         _entities[i] = e;
                         break;
                     }
@@ -121,6 +172,10 @@ public sealed class Simulation
             writer.Write(e.Position.Y.Raw);
             writer.Write(e.Velocity.X.Raw);
             writer.Write(e.Velocity.Y.Raw);
+            writer.Write(e.MoveSpeed.Raw);
+            writer.Write(e.MoveTarget.X.Raw);
+            writer.Write(e.MoveTarget.Y.Raw);
+            writer.Write(e.HasMoveTarget);
         }
     }
 }

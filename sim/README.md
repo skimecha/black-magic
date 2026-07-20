@@ -6,7 +6,7 @@ Created in M0. See [decisions/0003](../decisions/0003-pure-csharp-lockstep-sim.m
 
 ## Layout
 
-- `src/BlackMagic.Sim/` — the sim library: `Fix64` (Q32.32 fixed point), `FixVec2`, the `Simulation` tick loop and command queue, state hashing, the determinism harness scenario
+- `src/BlackMagic.Sim/` — the sim library: `Fix64` (Q32.32 fixed point), `FixVec2`, the `Simulation` tick loop and command queue (including the M1 unit: `MoveSpeed` + `MoveTo`), the `SimSnapshot` read API for rendering, state hashing, the determinism harness scenario
 - `tests/BlackMagic.Sim.Tests/` — acceptance contracts (written before implementation) plus the golden-hash cross-machine determinism test
 - `harness/BlackMagic.Sim.Harness/` — CLI: `run` emits a per-tick hash log, `compare` diffs two logs and reports the first diverging tick
 
